@@ -1,3 +1,15 @@
+// Google Apps Script for Danushka & Nirmi's wedding invitation.
+// Writes RSVP + wish submissions into the Google Sheet below.
+// Deploy: Extensions > Apps Script > paste this > Deploy > New deployment >
+//         Type: Web app, Execute as: Me, Who has access: Anyone.
+
+const SPREADSHEET_ID = "1HrZvjhVCs_hwLI1R2txDNpJWqW0SLWrR0YMu2X1FjBA";
+
+const SHEETS = {
+  rsvp: { name: "RSVP", headers: ["Timestamp", "Name", "Guests", "Attending", "Wish"] },
+  wish: { name: "Wishes", headers: ["Timestamp", "Name", "Wish"] },
+};
+
 function doPost(e) {
   return handleRequest(e);
 }
@@ -6,67 +18,47 @@ function doGet(e) {
   return handleRequest(e);
 }
 
+function getSheet(ss, cfg) {
+  let sheet = ss.getSheetByName(cfg.name);
+  if (!sheet) sheet = ss.insertSheet(cfg.name);
+  const first = sheet.getRange(1, 1, 1, cfg.headers.length).getValues()[0];
+  if (first.join("|") !== cfg.headers.join("|")) {
+    sheet.getRange(1, 1, 1, cfg.headers.length).setValues([cfg.headers]).setFontWeight("bold");
+    sheet.setFrozenRows(1);
+  }
+  return sheet;
+}
+
+function json(obj) {
+  return ContentService.createTextOutput(JSON.stringify(obj)).setMimeType(ContentService.MimeType.JSON);
+}
+
 function handleRequest(e) {
   const lock = LockService.getScriptLock();
   lock.tryLock(10000);
-
   try {
-    const params = e.parameter;
-    const formName = params.formName;
-    const spreadsheet = SpreadsheetApp.getActiveSpreadsheet();
+    const p = (e && e.parameter) || {};
+    const formName = p.formName;
+    const ss = SpreadsheetApp.openById(SPREADSHEET_ID);
+    const now = new Date();
+    const name = String(p.Name || "").trim();
+    const wish = String(p.Wish || "").trim();
 
-    let sheetName = "";
     if (formName === "rsvp") {
-      sheetName = "RSVP";
+      const guests = String(p.Guests || "1");
+      const attending = guests === "0" ? "No" : "Yes";
+      getSheet(ss, SHEETS.rsvp).appendRow([now, name, guests === "0" ? 0 : Number(guests), attending, wish]);
+      // Also copy any wish into the Wishes sheet
+      if (wish) getSheet(ss, SHEETS.wish).appendRow([now, name, wish]);
     } else if (formName === "wish") {
-      sheetName = "Wishes";
+      if (!wish) return json({ result: "error", error: "Empty wish" });
+      getSheet(ss, SHEETS.wish).appendRow([now, name, wish]);
     } else {
-      return ContentService.createTextOutput(JSON.stringify({ "result": "error", "error": "Invalid formName" }))
-        .setMimeType(ContentService.MimeType.JSON);
+      return json({ result: "error", error: "Invalid formName" });
     }
-
-    let sheet = spreadsheet.getSheetByName(sheetName);
-    if (!sheet) {
-      sheet = spreadsheet.insertSheet(sheetName);
-    }
-
-    let headers = [];
-    if (formName === "rsvp") {
-      headers = ["Timestamp", "Name", "Guests", "Dietary Notes"];
-    } else if (formName === "wish") {
-      headers = ["Timestamp", "Name", "Message"];
-    }
-
-    // Check if headers exist
-    const range = sheet.getRange(1, 1, 1, Math.max(sheet.getMaxColumns(), headers.length));
-    const existingHeaders = range.getValues()[0];
-    
-    let isHeaderMissing = false;
-    for (let i = 0; i < headers.length; i++) {
-      if (existingHeaders[i] !== headers[i]) {
-        isHeaderMissing = true;
-        break;
-      }
-    }
-
-    if (isHeaderMissing) {
-      sheet.getRange(1, 1, 1, headers.length).setValues([headers]);
-      sheet.getRange(1, 1, 1, headers.length).setFontWeight("bold");
-    }
-
-    const rowData = [new Date()];
-    for (let i = 1; i < headers.length; i++) {
-      rowData.push(params[headers[i]] || "");
-    }
-
-    sheet.appendRow(rowData);
-
-    return ContentService.createTextOutput(JSON.stringify({ "result": "success", "row": sheet.getLastRow() }))
-      .setMimeType(ContentService.MimeType.JSON);
-
-  } catch (error) {
-    return ContentService.createTextOutput(JSON.stringify({ "result": "error", "error": error.message }))
-      .setMimeType(ContentService.MimeType.JSON);
+    return json({ result: "success" });
+  } catch (err) {
+    return json({ result: "error", error: err.message });
   } finally {
     lock.releaseLock();
   }

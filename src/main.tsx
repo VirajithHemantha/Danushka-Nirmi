@@ -6,5 +6,5 @@ import './index.css';
 const path = window.location.pathname;
 
 createRoot(document.getElementById('root')!).render(
-  path === '/admin' ? <Admin /> : <App />
+  path.replace(/\/+$/, '').toLowerCase() === '/admin' ? <Admin /> : <App />
 );
