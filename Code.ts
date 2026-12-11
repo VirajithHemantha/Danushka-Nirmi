@@ -6,7 +6,7 @@
 const SPREADSHEET_ID = "1HrZvjhVCs_hwLI1R2txDNpJWqW0SLWrR0YMu2X1FjBA";
 
 const SHEETS = {
-  rsvp: { name: "RSVP", headers: ["Timestamp", "Name", "Guests", "Attending", "Wish"] },
+  rsvp: { name: "RSVP", headers: ["Timestamp", "Name", "Guests", "Attending", "Wish", "Liquor"] },
   wish: { name: "Wishes", headers: ["Timestamp", "Name", "Wish"] },
 };
 
@@ -45,9 +45,10 @@ function handleRequest(e) {
     const wish = String(p.Wish || "").trim();
 
     if (formName === "rsvp") {
-      const guests = String(p.Guests || "1");
-      const attending = guests === "0" ? "No" : "Yes";
-      getSheet(ss, SHEETS.rsvp).appendRow([now, name, guests === "0" ? 0 : Number(guests), attending, wish]);
+      const guests = Math.max(0, parseInt(String(p.Guests || "1"), 10) || 0);
+      const attending = guests === 0 ? "No" : "Yes";
+      const liquor = guests === 0 ? "" : String(p.Liquor || "No");
+      getSheet(ss, SHEETS.rsvp).appendRow([now, name, guests, attending, wish, liquor]);
       // Also copy any wish into the Wishes sheet
       if (wish) getSheet(ss, SHEETS.wish).appendRow([now, name, wish]);
     } else if (formName === "wish") {

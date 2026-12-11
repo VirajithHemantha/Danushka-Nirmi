@@ -191,7 +191,7 @@ function CountdownTimer() {
 }
 
 // Paste your Apps Script Web App URL (ends in /exec) here:
-const SCRIPT_URL = "https://script.google.com/macros/s/AKfycbxSpmelJ-0dhiokRPcaeL7BB7i4JZ92vxQhICTAbjBli7YxnzOwKoTilluXF82-BXsM/exec";
+const SCRIPT_URL = "https://script.google.com/macros/s/AKfycbx0OJVG3baDLghoO3v_oJFFEUz0AjLyvLHyrhy9uFzGeFbJhw3GHENfqGNThOmhznZV/exec";
 
 export default function WeddingInvitation() {
   const [isOpened, setIsOpened] = useState(false);
@@ -203,7 +203,7 @@ export default function WeddingInvitation() {
   const hasGuest = !!guestName;
 
   // Form State
-  const [rsvpData, setRsvpData] = useState({ name: guestName || "", guests: "1", dietary: "" });
+  const [rsvpData, setRsvpData] = useState({ name: guestName || "", guests: "1", liquor: "No", dietary: "" });
   const [wishData, setWishData] = useState({ name: guestName || "", message: "" });
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [submitStatus, setSubmitStatus] = useState<null | "rsvp_success" | "wish_success" | "error">(null);
@@ -225,6 +225,7 @@ export default function WeddingInvitation() {
       const fieldMapping: Record<string, string> = {
         name: "Name",
         guests: "Guests",
+        liquor: "Liquor",
         dietary: "Wish",
         message: "Wish"
       };
@@ -246,7 +247,7 @@ export default function WeddingInvitation() {
       setSubmitStatus(`${formName}_success` as any);
 
       // Reset forms
-      if (formName === "rsvp") setRsvpData({ name: guestName || "", guests: "1", dietary: "" });
+      if (formName === "rsvp") setRsvpData({ name: guestName || "", guests: "1", liquor: "No", dietary: "" });
       else setWishData({ name: guestName || "", message: "" });
 
     } catch (error) {
@@ -862,21 +863,33 @@ export default function WeddingInvitation() {
 
                       <div className="space-y-3">
                         <label className="text-[8px] md:text-[10px] uppercase tracking-[0.3em] font-bold text-theme-200 ml-2">Guests</label>
-                        <div className="relative">
-                          <select
-                            value={rsvpData.guests}
-                            onChange={(e) => setRsvpData({ ...rsvpData, guests: e.target.value })}
-                            className="w-full bg-transparent border-b border-white/20 px-2 py-3 text-white focus:outline-none focus:border-theme-300 transition-colors font-cinzel text-[19px] md:text-xl tracking-wide appearance-none cursor-pointer"
-                          >
-                            <option value="1" className="bg-[#18181B] text-white">1 Guest (Just Me)</option>
-                            <option value="2" className="bg-[#18181B] text-white">2 Guests</option>
-                            <option value="3" className="bg-[#18181B] text-white">3 Guests</option>
-                            <option value="4" className="bg-[#18181B] text-white">4 Guests</option>
-                            <option value="0" className="bg-[#18181B] text-theme-300">Regretfully Decline</option>
-                          </select>
-                          <div className="absolute right-4 top-1/2 -translate-y-1/2 pointer-events-none">
-                            <div className="w-2 h-2 border-r border-b border-theme-300 rotate-45 transform -translate-y-[25%]" />
-                          </div>
+                        <input
+                          type="number"
+                          min={0}
+                          max={50}
+                          inputMode="numeric"
+                          required
+                          value={rsvpData.guests}
+                          onChange={(e) => setRsvpData({ ...rsvpData, guests: e.target.value })}
+                          placeholder="Number of guests (0 if you can't attend)"
+                          className="w-full bg-transparent border-b border-white/20 px-2 py-3 text-white placeholder:text-white/30 focus:outline-none focus:border-theme-300 transition-colors font-cinzel text-[19px] md:text-xl tracking-wide"
+                        />
+                        <p className="text-[10px] text-white/40 ml-2">Enter 0 if you regretfully can't attend</p>
+                      </div>
+
+                      <div className="space-y-3">
+                        <label className="text-[8px] md:text-[10px] uppercase tracking-[0.3em] font-bold text-theme-200 ml-2">Liquor</label>
+                        <div className="flex gap-3">
+                          {["Yes", "No"].map((opt) => (
+                            <button
+                              key={opt}
+                              type="button"
+                              onClick={() => setRsvpData({ ...rsvpData, liquor: opt })}
+                              className={`flex-1 py-3 rounded-full border font-cinzel tracking-wide transition-colors ${rsvpData.liquor === opt ? "bg-theme-300 text-[#18181B] border-theme-300" : "border-white/20 text-white hover:border-theme-300"}`}
+                            >
+                              {opt}
+                            </button>
+                          ))}
                         </div>
                       </div>
 
